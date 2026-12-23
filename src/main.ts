@@ -1,22 +1,94 @@
-// ステップ1の動作確認用。ステップ4で本来の画面に置き換える。
-import { FFFSType } from '@ffmpeg/ffmpeg'
-import { canUseMultiThread, loadEngine } from './ffmpeg/engine'
-import { buildArgs, type Codec } from './lib/buildArgs'
+import './style.css'
+import { cancelCompress, CancelledError, compress } from './ffmpeg/compress'
+import type { VideoInfo } from './ffmpeg/probe'
+import { CompressError, ERROR_MESSAGES } from './lib/errors'
+import { byId } from './ui/dom'
+import { initFileInput, openFilePicker, readVideoInfo, setFileInputEnabled, showFileInfo } from './ui/fileInput'
+import { announce, appendLog, clearLog, setProgress, setStage, startProgress, stopProgress } from './ui/progress'
+import { hideResult, initResult, showResult } from './ui/result'
+import { initSettings, readSettings, setSettingsEnabled } from './ui/settings'
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
-$('b').onclick = async () => {
-  const out = $('o')
-  const logs: string[] = []
-  try {
-    const file = $<HTMLInputElement>('f').files![0]!
-    const ff = await loadEngine({ onLog: (m) => logs.push(m), onProgress: () => {} })
-    await ff.createDir('/input')
-    await ff.mount(FFFSType.WORKERFS, { files: [new File([file], 'input.mp4')] }, '/input')
-    const codec = $<HTMLSelectElement>('c').value as Codec
-    const code = await ff.exec(buildArgs({ codec, crf: 28, resolution: 720, removeAudio: false, input: '/input/input.mp4', output: '/output.mp4' }))
-    const data = code === 0 ? ((await ff.readFile('/output.mp4')) as Uint8Array) : null
-    out.textContent = JSON.stringify({ mt: canUseMultiThread(), code, size: data?.length, tail: logs.slice(-3) })
-  } catch (e) {
-    out.textContent = JSON.stringify({ error: String(e), tail: logs.slice(-5) })
+const start = byId<HTMLButtonElement>('start')
+const cancel = byId<HTMLButtonElement>('cancel')
+const notice = byId('run-notice')
+const runError = byId('run-error')
+
+let file: File | null = null
+let info: VideoInfo | null = null
+
+const clearMessages = () => {
+  notice.textContent = ''
+  runError.textContent = ''
+}
+
+async function selectFile(selected: File): Promise<void> {
+  file = selected
+  info = null
+  start.disabled = true
+  hideResult()
+  clearMessages()
+  clearLog()
+  showFileInfo(selected, null, '')
+  const loaded = await readVideoInfo(selected)
+  if (file !== selected) return // 読み取り中に別の動画が選ばれた
+  info = loaded
+  showFileInfo(selected, loaded, '不明（圧縮開始時に取得します）')
+  start.disabled = false
+}
+
+const warnBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+
+function setRunning(running: boolean): void {
+  setFileInputEnabled(!running)
+  setSettingsEnabled(!running)
+  start.hidden = running
+  if (running) {
+    startProgress()
+    cancel.focus()
+    window.addEventListener('beforeunload', warnBeforeUnload)
+  } else {
+    stopProgress()
+    window.removeEventListener('beforeunload', warnBeforeUnload)
   }
 }
+
+async function runCompress(): Promise<void> {
+  if (!file || !info) return
+  const target = file
+  const options = readSettings()
+  const needsProbe = info.width === null || info.duration === null
+  hideResult()
+  clearMessages()
+  setRunning(true)
+  try {
+    const blob = await compress(target, options, needsProbe, {
+      onLoading: () => setStage('変換エンジンを読み込み中（初回のみ時間がかかります）'),
+      onRunning: () => setStage('処理中'),
+      onProgress: setProgress,
+      onLog: appendLog,
+      onInfo: (probed) => {
+        info = probed
+        showFileInfo(target, probed, '不明')
+      },
+    })
+    setRunning(false)
+    showResult(target, blob)
+    announce('圧縮が完了しました')
+  } catch (error) {
+    setRunning(false)
+    start.focus()
+    if (error instanceof CancelledError) {
+      notice.textContent = 'キャンセルしました'
+      return
+    }
+    const kind = error instanceof CompressError ? error.kind : 'other'
+    appendLog(`エラー: ${error instanceof Error ? error.message : String(error)}`)
+    runError.textContent = ERROR_MESSAGES[kind]
+  }
+}
+
+initFileInput((selected) => void selectFile(selected))
+initSettings()
+initResult(() => byId('settings-heading').focus(), openFilePicker)
+start.addEventListener('click', () => void runCompress())
+cancel.addEventListener('click', cancelCompress)
