@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <script>
+      // 同一オリジンのファイルしか使わないため、全ブラウザで require-corp に統一する（Safari は credentialless に未対応）
+      window.coi = { coepCredentialless: () => false }
+    </script>
+    <script vite-ignore src="%BASE_URL%coi-serviceworker.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="動画を外部に送信せず、ブラウザの中だけで圧縮できます。" />
+    <link rel="icon" href="data:," />
+    <title>動画圧縮</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>動画圧縮</h1>
+        <p class="privacy">動画は外部に送信されません。処理はすべてこの端末内で行われます。</p>
+      </header>
+
+      <section aria-labelledby="file-heading">
+        <h2 id="file-heading">1. 動画を選ぶ</h2>
+        <label id="drop-zone" class="drop-zone">
+          <input id="file-input" class="visually-hidden" type="file" accept="video/*,.mkv,.avi,.flv,.wmv,.mts,.m2ts,.ts,.ogv" />
+          <span class="drop-title">ここに動画をドロップ</span>
+          <span>または<span class="link-like">ファイルを選択</span>（1回に1つ）</span>
+        </label>
+        <p id="file-error" class="message error" role="alert"></p>
+        <dl id="file-info" class="file-info" hidden>
+          <div><dt>ファイル名</dt><dd id="info-name"></dd></div>
+          <div><dt>サイズ</dt><dd id="info-size"></dd></div>
+          <div><dt>解像度</dt><dd id="info-resolution"></dd></div>
+          <div><dt>長さ</dt><dd id="info-duration"></dd></div>
+        </dl>
+        <p id="size-warning" class="message warning" role="status"></p>
+      </section>
+
+      <section aria-labelledby="settings-heading">
+        <h2 id="settings-heading" tabindex="-1">2. 設定する</h2>
+        <fieldset id="settings" class="settings">
+          <legend class="visually-hidden">圧縮の設定</legend>
+
+          <fieldset>
+            <legend>画質</legend>
+            <div class="choices three">
+              <label class="choice"><input type="radio" name="preset" value="high" /><span>高画質</span></label>
+              <label class="choice"><input type="radio" name="preset" value="balanced" checked /><span>バランス</span></label>
+              <label class="choice"><input type="radio" name="preset" value="small" /><span>低容量</span></label>
+            </div>
+            <details>
+              <summary>詳細設定</summary>
+              <label for="crf">CRF：<output id="crf-value" for="crf"></output></label>
+              <input id="crf" type="range" min="18" max="35" step="1" aria-describedby="crf-help" />
+              <p id="crf-help" class="help">数値が小さいほど高画質・大容量</p>
+            </details>
+          </fieldset>
+
+          <fieldset>
+            <legend>コーデック</legend>
+            <div class="choices">
+              <label class="choice">
+                <input type="radio" name="codec" value="h264" checked />
+                <span>H.264<small>互換性重視</small></span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="codec" value="h265" aria-describedby="h265-reason" />
+                <span>H.265<small>圧縮率重視・時間がかかる</small></span>
+              </label>
+            </div>
+            <p id="h265-reason" class="help" hidden>
+              マルチスレッド機能を使えない環境のため、H.265は選べません。H.264の圧縮にも時間がかかります。最新のブラウザの通常ウィンドウで開くと、使える場合があります。
+            </p>
+          </fieldset>
+
+          <div class="field">
+            <label for="resolution">解像度</label>
+            <select id="resolution" aria-describedby="resolution-help">
+              <option value="original" selected>元のまま</option>
+              <option value="1080">1080p</option>
+              <option value="720">720p</option>
+              <option value="480">480p</option>
+            </select>
+            <p id="resolution-help" class="help">元の動画より大きくはなりません</p>
+          </div>
+
+          <label class="checkbox"><input id="remove-audio" type="checkbox" />音声を削除する</label>
+        </fieldset>
+      </section>
+
+      <section aria-labelledby="run-heading">
+        <h2 id="run-heading">3. 圧縮する</h2>
+        <button id="start" class="primary" type="button" disabled>圧縮を開始</button>
+        <div id="progress-area" hidden>
+          <p class="progress-text">
+            <span id="progress-label"></span>
+            <span id="progress-percent"></span>
+          </p>
+          <progress id="progress" max="100" aria-labelledby="progress-label"></progress>
+          <p class="help">経過時間 <span id="elapsed">0:00</span></p>
+          <button id="cancel" type="button">キャンセル</button>
+        </div>
+        <p id="announcer" class="visually-hidden" role="status"></p>
+        <p id="run-notice" class="message" role="status"></p>
+        <p id="run-error" class="message error" role="alert"></p>
+        <details id="log-area" class="log" hidden>
+          <summary>詳細ログ</summary>
+          <pre id="log" tabindex="0" aria-label="詳細ログ"></pre>
+        </details>
+      </section>
+
+      <section id="result" aria-labelledby="result-heading" hidden>
+        <h2 id="result-heading" tabindex="-1">4. 保存する</h2>
+        <p class="sizes">
+          <span id="size-before"></span><span aria-hidden="true"> → </span><span class="visually-hidden">から</span><strong id="size-after"></strong>
+        </p>
+        <p id="reduction" class="reduction"></p>
+        <video id="preview" controls playsinline preload="metadata" aria-label="圧縮後の動画"></video>
+        <p id="preview-error" class="message warning" hidden>
+          このブラウザではプレビューできませんが、ダウンロードは可能です
+        </p>
+        <a id="download" class="button primary">ダウンロード</a>
+        <div class="actions">
+          <button id="retry" type="button">設定を変えてもう一度</button>
+          <button id="another" type="button">別の動画を選ぶ</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

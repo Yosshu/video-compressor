@@ -1,0 +1,185 @@
+:root {
+  --ink: #1c2733;
+  --muted: #566372;
+  --line: #ccd5de;
+  --surface: #ffffff;
+  --page: #f2f5f7;
+  --accent: #0b6470;
+  --accent-soft: #e3f1f2;
+  --danger: #a62a21;
+  --warn: #7a4d00;
+  font-family: system-ui, -apple-system, 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', Meiryo, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+  line-height: 1.6;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { margin: 0 0 0.75rem; font-size: 1.75rem; }
+h2 { margin: 0 0 1rem; font-size: 1.125rem; }
+p { margin: 0; }
+
+.privacy {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: #084a53;
+  font-weight: 600;
+}
+
+section {
+  margin-top: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* 入力欄自体は見えないため、囲んでいる枠に表示する */
+.drop-zone:has(:focus-visible), .choice:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+/* 見出しは操作できないため、スクリプトで移動したときの枠は出さない */
+h2[tabindex]:focus { outline: none !important; }
+
+/* 動画を選ぶ */
+.drop-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2rem 1rem;
+  border: 2px dashed #8b9aa8;
+  border-radius: 10px;
+  text-align: center;
+  cursor: pointer;
+}
+.drop-zone:hover, .drop-zone.dragging { border-color: var(--accent); background: var(--accent-soft); }
+.drop-zone.disabled { opacity: 0.5; cursor: not-allowed; border-color: var(--line); background: none; }
+.drop-title { font-weight: 600; }
+.link-like { color: var(--accent); text-decoration: underline; }
+
+.file-info { margin: 1rem 0 0; }
+.file-info div { display: flex; gap: 1rem; padding: 0.25rem 0; }
+.file-info dt { flex: 0 0 5.5rem; color: var(--muted); }
+.file-info dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+.message:empty { display: none; }
+.message { margin-top: 0.75rem; }
+.error { color: var(--danger); font-weight: 600; overflow-wrap: anywhere; }
+.warning { color: var(--warn); font-weight: 600; }
+.help { color: var(--muted); font-size: 0.875rem; }
+
+/* 設定する */
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.settings { display: grid; gap: 1.25rem; }
+.settings:disabled { opacity: 0.55; }
+legend, .field > label { padding: 0; margin-bottom: 0.5rem; font-weight: 600; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.choices.three { grid-template-columns: repeat(3, 1fr); }
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid #8b9aa8;
+  border-radius: 8px;
+  text-align: center;
+  cursor: pointer;
+}
+.choice input { position: absolute; opacity: 0; }
+.choice small { display: block; color: var(--muted); font-size: 0.8125rem; }
+.choice:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 600;
+}
+.choice small { font-weight: 400; }
+.choice:has(:disabled) { cursor: not-allowed; }
+.settings:enabled .choice:has(:disabled) { opacity: 0.55; }
+.choices + .help { margin-top: 0.5rem; }
+
+details { margin-top: 0.75rem; }
+summary { padding: 0.25rem 0; cursor: pointer; }
+input[type='range'] { display: block; width: 100%; height: 2rem; accent-color: var(--accent); }
+.field { display: grid; justify-items: start; }
+select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid #8b9aa8;
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+.field .help { margin-top: 0.25rem; }
+.checkbox { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; cursor: pointer; }
+.checkbox input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
+
+/* 圧縮する */
+button, .button {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid #8b9aa8;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover:enabled { background: var(--page); }
+.primary, .primary:hover:enabled { border-color: var(--accent); background: var(--accent); color: #fff; }
+button:disabled { border-color: var(--line); background: #e3e8ec; color: var(--muted); cursor: not-allowed; }
+
+.progress-text { display: flex; justify-content: space-between; gap: 1rem; font-weight: 600; }
+#progress-percent, #elapsed { font-variant-numeric: tabular-nums; }
+progress { display: block; width: 100%; height: 0.75rem; margin: 0.5rem 0; accent-color: var(--accent); }
+#cancel { margin-top: 1rem; }
+
+.log pre {
+  max-height: 16rem;
+  margin: 0.25rem 0 0;
+  padding: 0.75rem;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--page);
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* 保存する */
+.sizes { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.reduction { color: var(--accent); font-weight: 600; }
+.reduction.larger { color: var(--warn); }
+video { display: block; width: 100%; max-height: 60vh; margin: 1rem 0; border-radius: 8px; background: #000; }
+#preview-error { margin: 1rem 0; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; }
+@media (max-width: 30rem) {
+  .actions { grid-template-columns: 1fr; }
+}

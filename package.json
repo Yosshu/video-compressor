@@ -1,0 +1,24 @@
+{
+  "name": "video-compressor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@ffmpeg/core": "0.13.0",
+    "@ffmpeg/core-mt": "0.13.0",
+    "@ffmpeg/ffmpeg": "0.13.0"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  },
+  "license": "GPL-2.0-or-later"
+}
