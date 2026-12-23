@@ -20,7 +20,6 @@ body { margin: 0; }
 main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
 h1 { margin: 0 0 0.75rem; font-size: 1.75rem; }
 h2 { margin: 0 0 1rem; font-size: 1.125rem; }
-h2:focus { outline: none; }
 p { margin: 0; }
 
 .privacy {
@@ -49,12 +48,14 @@ section {
   white-space: nowrap;
 }
 
-:focus-visible,
-.drop-zone:has(:focus-visible),
-.choice:has(:focus-visible) {
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* 入力欄自体は見えないため、囲んでいる枠に表示する */
+.drop-zone:has(:focus-visible), .choice:has(:focus-visible) {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
+/* 見出しは操作できないため、スクリプトで移動したときの枠は出さない */
+h2[tabindex]:focus { outline: none !important; }
 
 /* 動画を選ぶ */
 .drop-zone {
