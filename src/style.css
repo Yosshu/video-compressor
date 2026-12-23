@@ -17,7 +17,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
-main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem; }
 h1 { margin: 0 0 0.75rem; font-size: 1.75rem; }
 h2 { margin: 0 0 1rem; font-size: 1.125rem; }
 p { margin: 0; }
@@ -183,3 +183,7 @@ video { display: block; width: 100%; max-height: 60vh; margin: 1rem 0; border-ra
 @media (max-width: 30rem) {
   .actions { grid-template-columns: 1fr; }
 }
+
+footer { max-width: 40rem; margin: 0 auto; padding: 0 1rem 2rem; color: var(--muted); font-size: 0.875rem; }
+footer ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+footer a { display: inline-block; padding: 0.25rem 0; color: var(--accent); }
