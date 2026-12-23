@@ -74,7 +74,9 @@ ffmpeg -f lavfi -i testsrc2=s=1280x720:r=30:d=5 -f lavfi -i sine=d=5 -c:v libx26
 
 ## ライセンス
 
-このアプリ自体のライセンスは、まだ決まっていません。
+Copyright (C) 2026 Yosshu
+
+このアプリは **GPL-2.0-or-later**（GNU General Public License バージョン2、またはそれ以降）で公開しています。全文は [LICENSE](LICENSE) を見てください。無保証です。
 
 ### 使用しているライブラリ
 
