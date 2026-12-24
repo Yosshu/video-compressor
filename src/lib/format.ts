@@ -44,3 +44,13 @@ export function normalizeProgress(progress: number): number | null {
   if (!Number.isFinite(progress)) return null
   return Math.min(1, Math.max(0, progress))
 }
+
+/** 例: "12〜16 MB"。単位は大きい方に合わせる。 */
+export function formatBytesRange(low: number, high: number): string {
+  let unit = 0
+  while (unit < UNITS.length - 1 && Math.round(high / 1024 ** unit) >= 1000) unit++
+  const scale = 1024 ** unit
+  const digits = unit > 0 && high / scale < 10 ? 1 : 0
+  const [from, to] = [(low / scale).toFixed(digits), (high / scale).toFixed(digits)]
+  return `${from === to ? to : `${from}〜${to}`} ${UNITS[unit]}`
+}

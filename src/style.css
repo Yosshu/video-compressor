@@ -137,6 +137,9 @@ select {
 .checkbox input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); }
 
 /* 圧縮する */
+.estimate { margin-bottom: 1rem; }
+.estimate-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.estimate-line strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
 button, .button {
   display: block;
   width: 100%;

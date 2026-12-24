@@ -14,7 +14,8 @@ const codecs = [...form.querySelectorAll<HTMLInputElement>('input[name="codec"]'
 const selectedCodec = () => (codecs.find((radio) => radio.checked)?.value ?? 'h264') as Codec
 const selectedPreset = () => presets.find((radio) => radio.checked)?.value as Preset | undefined
 
-export function initSettings(): void {
+/** 設定が決まるたびに onChange を呼ぶ（スライダーは動かし終えたとき）。 */
+export function initSettings(onChange: () => void): void {
   const applyPreset = () => {
     const preset = selectedPreset()
     // スライダーで決めた値（どのプリセットでもない値）は、コーデックを変えても保つ
@@ -29,6 +30,7 @@ export function initSettings(): void {
 
   for (const radio of [...presets, ...codecs]) radio.addEventListener('change', applyPreset)
   crf.addEventListener('input', syncCrf)
+  form.addEventListener('change', onChange)
 
   if (!canUseMultiThread()) {
     for (const radio of codecs) {
