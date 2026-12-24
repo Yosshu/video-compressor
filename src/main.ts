@@ -4,6 +4,7 @@ import type { VideoInfo } from './ffmpeg/probe'
 import { CompressError, ERROR_MESSAGES } from './lib/errors'
 import { byId } from './ui/dom'
 import { initFileInput, openFilePicker, readVideoInfo, setFileInputEnabled, showFileInfo } from './ui/fileInput'
+import { initEstimate, resetEstimate, suspendEstimate, updateEstimate } from './ui/estimate'
 import { announce, appendLog, clearLog, setProgress, setStage, startProgress, stopProgress } from './ui/progress'
 import { hideResult, initResult, showResult } from './ui/result'
 import { initSettings, readSettings, setSettingsEnabled } from './ui/settings'
@@ -28,12 +29,19 @@ async function selectFile(selected: File): Promise<void> {
   hideResult()
   clearMessages()
   clearLog()
+  resetEstimate()
   showFileInfo(selected, null, '')
   const loaded = await readVideoInfo(selected)
   if (file !== selected) return // 読み取り中に別の動画が選ばれた
   info = loaded
-  showFileInfo(selected, loaded, '不明（圧縮開始時に取得します）')
+  // 分からない項目は、サイズを予想するときに ffprobe で調べる
+  showFileInfo(selected, loaded, '確認中')
   start.disabled = false
+  refreshEstimate()
+}
+
+function refreshEstimate(): void {
+  if (file && info) updateEstimate(file, info, readSettings())
 }
 
 const warnBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
@@ -59,6 +67,7 @@ async function runCompress(): Promise<void> {
   const needsProbe = info.width === null || info.duration === null
   hideResult()
   clearMessages()
+  suspendEstimate()
   setRunning(true)
   try {
     const blob = await compress(target, options, needsProbe, {
@@ -79,6 +88,7 @@ async function runCompress(): Promise<void> {
     start.focus()
     if (error instanceof CancelledError) {
       notice.textContent = 'キャンセルしました'
+      refreshEstimate()
       return
     }
     const kind = error instanceof CompressError ? error.kind : 'other'
@@ -88,7 +98,12 @@ async function runCompress(): Promise<void> {
 }
 
 initFileInput((selected) => void selectFile(selected))
-initSettings()
+initSettings(refreshEstimate)
+initEstimate((target, probed) => {
+  if (file !== target) return
+  if (probed) info = probed
+  if (info) showFileInfo(target, info, '不明')
+})
 initResult(() => byId('settings-heading').focus(), openFilePicker)
 start.addEventListener('click', () => void runCompress())
 cancel.addEventListener('click', cancelCompress)

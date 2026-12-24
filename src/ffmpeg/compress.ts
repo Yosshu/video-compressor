@@ -1,11 +1,11 @@
-import { FFFSType, type FFmpeg } from '@ffmpeg/ffmpeg'
+import type { FFmpeg } from '@ffmpeg/ffmpeg'
 import { buildArgs, type CompressOptions } from '../lib/buildArgs'
 import { classifyError, CompressError } from '../lib/errors'
-import { normalizeProgress, safeInputName } from '../lib/format'
-import { isEngineLoaded, loadEngine, terminateEngine } from './engine'
+import { normalizeProgress } from '../lib/format'
+import { isEngineLoaded, loadEngine, mountInput, setEngineListeners, terminateEngine, unmountInput } from './engine'
+import { cancelEstimate } from './estimate'
 import { probe, type VideoInfo } from './probe'
 
-const INPUT_DIR = '/input'
 const OUTPUT = '/output.mp4'
 const READ_CHUNK = 16 * 1024 * 1024
 
@@ -28,7 +28,6 @@ interface Job {
 
 let job: Job | null = null
 
-// エンジンは使い回すため、リスナーは常に「今の処理」へ流す
 const listeners = {
   onLog: (message: string) => {
     if (!job) return
@@ -57,8 +56,12 @@ export async function compress(
   job = self
   let phase: 'load' | 'run' = 'load'
   try {
+    const stopped = cancelEstimate()
     if (!isEngineLoaded()) callbacks.onLoading()
-    const ffmpeg = await loadEngine(listeners)
+    await stopped
+    if (self.cancelled) throw new CancelledError()
+    const ffmpeg = await loadEngine()
+    setEngineListeners(listeners)
     phase = 'run'
     callbacks.onRunning()
     return await run(ffmpeg, file, options, needsProbe, self)
@@ -81,11 +84,7 @@ async function run(
   needsProbe: boolean,
   { callbacks, logs }: Job,
 ): Promise<Blob> {
-  // 日本語や記号を含む名前で失敗しないよう、安全な名前に置き換える
-  const name = safeInputName(file.name)
-  const input = `${INPUT_DIR}/${name}`
-  await ffmpeg.createDir(INPUT_DIR)
-  await ffmpeg.mount(FFFSType.WORKERFS, { files: [new File([file], name)] }, INPUT_DIR)
+  const input = await mountInput(ffmpeg, file)
 
   if (needsProbe) {
     const info = await probe(ffmpeg, input)
@@ -101,8 +100,7 @@ async function run(
 
   const blob = await readAsBlob(ffmpeg, OUTPUT)
   await ffmpeg.deleteFile(OUTPUT)
-  await ffmpeg.unmount(INPUT_DIR)
-  await ffmpeg.deleteDir(INPUT_DIR)
+  await unmountInput(ffmpeg)
   return blob
 }
 
